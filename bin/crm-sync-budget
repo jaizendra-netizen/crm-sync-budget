@@ -1,0 +1,32 @@
+#!/usr/bin/env perl
+use strict;
+use warnings;
+use FindBin qw($Bin);
+use lib "$Bin/../lib";
+use CrmSyncBudget qw(pipedrive_plan hubspot_plan);
+use Getopt::Long qw(GetOptionsFromArray);
+
+my $cmd = shift @ARGV // '';
+if ($cmd eq 'load') {
+    my %o = (seats => 1, 'pipedrive-plan' => 'lite', 'hubspot-plan' => 'starter');
+    GetOptionsFromArray(\@ARGV, \%o, 'records=s', 'seats=s', 'pipedrive-plan=s', 'hubspot-plan=s', 'companies', 'no-search')
+        or exit 2;
+    my ($p, $h);
+    eval {
+        $p = pipedrive_plan(records => $o{records}, seats => $o{seats}, plan => $o{'pipedrive-plan'}, search_first => $o{'no-search'} ? 0 : 1);
+        $h = hubspot_plan(records => $o{records}, plan => $o{'hubspot-plan'}, companies => $o{companies});
+        1;
+    } or do { print STDERR $@; exit 2 };
+    print "Loading $o{records} records ($CrmSyncBudget::READ_NOTE)\n";
+    printf "Pipedrive %s, %d seat(s): %d tokens a day; %d tokens per record (%s); %d records a day; %d day(s); %d calls; at least %d s\n",
+        $p->{plan}, $o{seats}, $p->{daily_tokens}, $p->{tokens_per_record}, $o{'no-search'} ? 'write only' : 'search first, then write',
+        $p->{records_per_day}, $p->{days}, $p->{calls}, $p->{min_seconds};
+    printf "HubSpot %s: %d batch call(s) of 100%s; %s; at least %d s\n",
+        $h->{plan}, $h->{batch_calls}, $h->{search_calls} ? " plus $h->{search_calls} search calls" : '',
+        defined $h->{days} ? "$h->{days} day(s) against a daily limit of $h->{daily_limit}" : 'daily limit not stated as one figure on the page (docs and catalog differ)',
+        $h->{min_seconds};
+    print "Source: $CrmSyncBudget::PAGE_URL\n";
+    exit 0;
+}
+print "usage: crm-sync-budget load --records N [--seats S] [--pipedrive-plan lite|growth|premium|ultimate] [--hubspot-plan free|starter|professional|enterprise] [--companies] [--no-search]\n";
+exit($cmd eq '' ? 0 : 2);
