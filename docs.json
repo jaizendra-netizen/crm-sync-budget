@@ -1,0 +1,10 @@
+{
+  "name": "crm-sync-budget",
+  "description": "Perl CLI that works out how many days and API calls it takes to load records into Pipedrive (token budget, search first) or HubSpot (batches of 100), from published limits.",
+  "sidebar": [
+    {
+      "title": "Overview",
+      "href": "/"
+    }
+  ]
+}
